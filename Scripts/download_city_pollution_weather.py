@@ -54,6 +54,46 @@ def url_for(base: str, params: dict) -> str:
     return f"{base}?{urllib.parse.urlencode(params)}"
 
 
+def is_blank(value) -> bool:
+    return value is None or str(value).strip() == ""
+
+
+def merge_rows(existing_rows: list[dict], new_rows: list[dict], columns: list[str]):
+    """Merge new readings, preserving filled weather values."""
+    by_key: dict[tuple[str, str], dict] = {}
+    existing_keys = set()
+    for row in existing_rows:
+        normalized = {column: row.get(column, "") for column in columns}
+        key = (normalized["city"], normalized["datetime_local"])
+        by_key[key] = normalized
+        existing_keys.add(key)
+
+    new_by_key: dict[tuple[str, str], dict] = {}
+    for row in new_rows:
+        normalized = {column: row.get(column, "") for column in columns}
+        key = (normalized["city"], normalized["datetime_local"])
+        new_by_key[key] = normalized
+
+    kept = len(existing_keys - set(new_by_key))
+    added = 0
+    updated = 0
+    for key, row in new_by_key.items():
+        if key in by_key:
+            previous = by_key[key]
+            for column in WEATHER_VARS:
+                if column in columns and is_blank(row[column]) and not is_blank(previous.get(column, "")):
+                    row[column] = previous[column]
+            by_key[key] = row
+            updated += 1
+        else:
+            by_key[key] = row
+            added += 1
+
+    merged = list(by_key.values())
+    merged.sort(key=lambda row: (row["city"], row["datetime_local"]))
+    return merged, kept, added, updated
+
+
 def main() -> None:
     today = date.today()
     aq_start = today - timedelta(days=PAST_DAYS)
@@ -108,12 +148,20 @@ def main() -> None:
     if not rows:
         raise RuntimeError("No hourly rows returned by the APIs")
     columns = list(rows[0])
+
+    existing_rows = []
+    if OUTPUT.exists():
+        with OUTPUT.open("r", newline="", encoding="utf-8-sig") as stream:
+            existing_rows = list(csv.DictReader(stream))
+    rows, kept, added, updated = merge_rows(existing_rows, rows, columns)
+
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with OUTPUT.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
 
+    print(f"Rows kept: {kept:,}; added: {added:,}; updated: {updated:,}")
     print(f"Saved {len(rows):,} rows to {OUTPUT}")
     print(f"Pollution window: {aq_start} through {aq_end} (local hourly timestamps)")
     print(f"Weather window: {weather_start} through {weather_end}; recent hours may be blank")

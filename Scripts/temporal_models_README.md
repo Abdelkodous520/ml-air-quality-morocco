@@ -1,64 +1,133 @@
-# Comparer des modèles temporels
+# Modèles temporels v2
 
-Le script `train_temporal_models.py` compare une régression linéaire, une
-Random Forest, XGBoost (si `xgboost` est installé) et une référence naïve qui
-reprend la mesure actuelle comme prévision de l'heure suivante.
+Le script `train_temporal_models.py` évalue des modèles de prévision de la
+qualité de l'air pour Casablanca, Marrakech, Fès et Tanger. La cible par défaut
+est `pm2_5_ug_m3` et les horizons par défaut sont `+1 h`, `+6 h` et `+24 h`.
 
-## Lancer le script
+Les concentrations de pollution du jeu de données par défaut sont des valeurs
+modélisées par Open-Meteo/CAMS, et non des mesures provenant de stations. Les
+résultats doivent donc être interprétés comme une évaluation sur ce produit
+modélisé et validés avec des observations de stations avant toute conclusion
+réelle.
+
+## Installation et lancement
 
 Depuis le dossier `Projet` :
 
 ```powershell
+python -m pip install -r requirements.txt
 python Scripts\train_temporal_models.py
 ```
 
-Dépendances requises : `pandas`, `numpy` et `scikit-learn`. XGBoost est
-facultatif ; pour l'inclure :
+Le fichier d'entrée par défaut est
+`Data\morocco_city_pollution_weather_hourly.csv`. Les fichiers de résultats
+sont écrits dans `Data\` par défaut.
+
+## Arguments
+
+Les principaux arguments de ligne de commande sont :
+
+- `--input` : CSV d'entrée ;
+- `--target` : colonne cible, par défaut `pm2_5_ug_m3` ;
+- `--group` : colonne de groupe (ville ou station), par défaut `city` ;
+- `--datetime` : colonne temporelle, par défaut `datetime_local` ;
+- `--horizons` : un ou plusieurs horizons en heures, par défaut `1 6 24` ;
+- `--test-fraction` : fraction temporelle finale réservée au test, par défaut
+  `0.2` ;
+- `--n-splits` : nombre de plis walk-forward dans la période de test, par
+  défaut `3` ;
+- `--gap-hours` : écart minimal entre l'entraînement et le test, par défaut
+  `24` heures ;
+- `--alpha` : taux de non-couverture des intervalles, par défaut `0.2`, soit
+  une couverture cible de 80 % ;
+- `--threshold` : seuil de dépassement ; par défaut, le 90e percentile de la
+  cible d'entraînement est utilisé ;
+- `--extra-features` : colonnes numériques supplémentaires à utiliser ;
+- `--future-weather` : ajoute la météo à `t+h` comme variable, ce qui simule
+  une prévision météo parfaite ;
+- `--skip-uncertainty` : désactive les intervalles quantiles et conformalisés ;
+- `--loco` : active l'évaluation leave-one-city-out ;
+- `--seed` : graine aléatoire, par défaut `42` ;
+- `--output-dir` : dossier de sortie, par défaut `Data\`.
+
+Exemples :
 
 ```powershell
-pip install pandas numpy scikit-learn xgboost
+python Scripts\train_temporal_models.py
+python Scripts\train_temporal_models.py --target pm10_ug_m3 --horizons 1 24 --loco
+python Scripts\train_temporal_models.py --future-weather --n-splits 4
 ```
 
-Le CSV par défaut est `Data\morocco_city_pollution_weather_hourly.csv`. Les
-résultats sont écrits dans `Data\temporal_model_comparison.csv` et
-`Data\temporal_model_predictions.csv`.
+## Préparation et variables
 
-## Logique de préparation
+Pour chaque ville ou station, le script :
 
-- Le script trie les observations par ville (ou station) et par date.
-- Il crée le PM2.5 courant (`lag_0h`), ainsi que les valeurs précédentes d'une,
-  trois et vingt-quatre heures.
-- La cible `target_next_hour` est la concentration une heure après la ligne.
-- Les retards et la cible sont invalidés si les horodatages ne sont pas espacés
-  comme attendu. Les lignes avec valeurs manquantes sont écartées.
-- Les dernières dates sont gardées pour le test ; les dates antérieures servent
-  à l'entraînement. Aucun mélange aléatoire des heures n'est effectué.
-- MAE et RMSE plus faibles indiquent de meilleures erreurs ; un R² plus élevé
-  indique une meilleure explication des variations.
+- convertit la colonne temporelle, arrondit à l'heure et agrège les doublons
+  d'un même groupe et d'une même heure par moyenne ;
+- reconstruit une grille horaire complète, en laissant les valeurs absentes
+  manquantes ;
+- crée les retards de la cible à `0`, `1`, `2`, `3`, `6`, `12`, `24`, `48` et
+  `168` heures ;
+- crée les moyennes et écarts-types glissants sur `6`, `24` et `168` heures ;
+- utilise les variables météo disponibles parmi `temperature_2m`,
+  `relative_humidity_2m`, `dew_point_2m`, `precipitation`,
+  `surface_pressure`, `cloud_cover`, `wind_speed_10m`,
+  `wind_direction_10m`, `wind_gusts_10m` et `shortwave_radiation` ;
+- encode la direction du vent par sinus et cosinus, et ajoute les encodages
+  cycliques de l'heure, du jour de la semaine et du mois ;
+- ajoute les indicateurs de week-end et de Ramadan ainsi que des indicateurs
+  one-hot pour les groupes ;
+- détecte automatiquement les colonnes contenant `dust` ou `aerosol` et peut
+  ajouter les colonnes demandées avec `--extra-features`.
 
-## Utiliser des mesures de station
+La cible est la valeur du groupe à `t+h`. La validation est chronologique :
+les fenêtres d'entraînement sont croissantes, les blocs de test sont
+successifs et un écart temporel est conservé entre entraînement et test. Le
+script compare une référence de persistance, une régression linéaire, une
+Random Forest et XGBoost si XGBoost est disponible. Les scores comprennent
+MAE, RMSE, R² et des métriques de dépassement de seuil.
 
-Le CSV fourni par défaut contient des polluants estimés par CAMS, pas des
-observations de stations. Pour utiliser des mesures, prépare un CSV horaire
-avec au minimum une colonne ville ou station, une colonne date et heure, et la
-colonne cible. Les variables météo reconnues par le script sont
-`temperature_2m`, `relative_humidity_2m`, `dew_point_2m`, `precipitation`,
-`surface_pressure`, `cloud_cover`, `wind_speed_10m`, `wind_direction_10m`,
-`wind_gusts_10m` et `shortwave_radiation`.
+## Incertitude
 
-Par exemple, si ton fichier a `station_id`, `timestamp` et une cible nommée
-`PM2_5`, indique les noms ainsi :
+Sauf avec `--skip-uncertainty`, le script ajuste des modèles de régression
+quantile pour les quantiles `q10`, `q50` et `q90` par défaut. Le dernier 15 % de
+la période d'entraînement est conservé pour calibrer les intervalles par
+régression quantile conformalisée (CQR). La correction conformalisée est
+calculée à partir des scores de calibration, puis appliquée aux bornes. Les
+valeurs et bornes négatives sont ramenées à zéro. Pour les séries trop petites,
+les intervalles peuvent être omis faute de données de calibration suffisantes.
 
-```powershell
-python Scripts\train_temporal_models.py `
-  --input Data\mesures_horaires.csv `
-  --group station_id `
-  --datetime timestamp `
-  --target PM2_5
-```
+## Évaluation leave-one-city-out
 
-L'évaluation mesure une prévision à une heure. Si tu ajustes les paramètres des
-modèles, fais ce réglage avec une validation chronologique distincte et garde
-la période de test finale intacte. Les variables de trafic ne sont pas encore
-incluses : ajoute-les au CSV horaire et à la liste des variables du script si
-tu obtiens une source avec une couverture suffisante.
+Avec `--loco`, chaque ville est tenue à l'écart du jeu d'entraînement puis
+évaluée sur sa période de test. Le script compare une variante avec historique
+(retards et fenêtres glissantes) et une variante sans historique, en plus de la
+référence de persistance. Le modèle utilisé est XGBoost s'il est disponible,
+sinon Random Forest.
+
+## Fichiers de sortie
+
+Dans le dossier indiqué par `--output-dir`, le script écrit :
+
+- `temporal_v2_comparison.csv` : scores agrégés par horizon, pli et modèle,
+  avec comparaison à la persistance ;
+- `temporal_v2_by_group.csv` : scores par ville ou autre groupe et par horizon
+  et modèle ;
+- `temporal_v2_predictions.csv` : prédictions, valeurs réelles, seuils,
+  horizons et plis, y compris la persistance et les modèles entraînés ;
+- `temporal_v2_uncertainty.csv` : couverture empirique, largeur moyenne et
+  perte pinball des intervalles quantiles bruts et conformalisés, lorsque les
+  intervalles ont pu être calculés ;
+- `temporal_v2_loco.csv` : résultats leave-one-city-out, uniquement lorsque
+  `--loco` est utilisé et qu'au moins une évaluation est possible.
+
+Les fichiers CSV générés sont exclus du dépôt par `.gitignore`.
+
+## Données et mesures de station
+
+L'API de qualité de l'air utilisée par le téléchargeur ne renvoie que les
+`92` derniers jours. Le fichier par défaut est donc une fenêtre récente et
+combine la qualité de l'air modélisée CAMS avec la météo ERA5. Pour évaluer des
+mesures de station, fournir un CSV horaire contenant au minimum la colonne de
+groupe, la colonne temporelle et la cible, puis adapter `--group`,
+`--datetime` et `--target` si nécessaire.

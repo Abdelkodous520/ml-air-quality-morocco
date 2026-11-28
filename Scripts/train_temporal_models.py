@@ -15,9 +15,9 @@ not station measurements. Interpret scores accordingly.
 
 Examples
 --------
-python temporal_models_v2.py
-python temporal_models_v2.py --target pm10_ug_m3 --horizons 1 24 --loco
-python temporal_models_v2.py --future-weather --n-splits 4
+python train_temporal_models.py
+python train_temporal_models.py --target pm10_ug_m3 --horizons 1 24 --loco
+python train_temporal_models.py --future-weather --n-splits 4
 """
 
 from __future__ import annotations
