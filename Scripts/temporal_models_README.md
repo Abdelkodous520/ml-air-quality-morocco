@@ -45,6 +45,13 @@ Les principaux arguments de ligne de commande sont :
 - `--extra-features` : colonnes numériques supplémentaires à utiliser ;
 - `--future-weather` : ajoute la météo à `t+h` comme variable, ce qui simule
   une prévision météo parfaite ;
+- `--require-weather` : supprime de l'entraînement et de l'évaluation les lignes
+  dont les variables météo sont manquantes (par exemple les derniers jours
+  non encore publiés par ERA5). Sans cette option, ces lignes restent dans le
+  test et peuvent fausser les scores de certains modèles, notamment XGBoost et
+  la régression linéaire ;
+- `--drop-features` : retire des variables (test d'ablation), par exemple
+  `--drop-features month_sin month_cos is_ramadan` ;
 - `--skip-uncertainty` : désactive les intervalles quantiles et conformalisés ;
 - `--loco` : active l'évaluation leave-one-city-out ;
 - `--seed` : graine aléatoire, par défaut `42` ;
@@ -56,6 +63,8 @@ Exemples :
 python Scripts\train_temporal_models.py
 python Scripts\train_temporal_models.py --target pm10_ug_m3 --horizons 1 24 --loco
 python Scripts\train_temporal_models.py --future-weather --n-splits 4
+python Scripts\train_temporal_models.py --require-weather --loco
+python Scripts\train_temporal_models.py --require-weather --drop-features month_sin month_cos is_ramadan
 ```
 
 ## Préparation et variables

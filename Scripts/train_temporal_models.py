@@ -18,6 +18,8 @@ Examples
 python train_temporal_models.py
 python train_temporal_models.py --target pm10_ug_m3 --horizons 1 24 --loco
 python train_temporal_models.py --future-weather --n-splits 4
+python train_temporal_models.py --require-weather --loco
+python train_temporal_models.py --require-weather --drop-features month_sin month_cos is_ramadan
 """
 
 from __future__ import annotations
@@ -96,6 +98,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--extra-features", nargs="*", default=[], help="Extra numeric columns to use as features")
     p.add_argument("--future-weather", action="store_true",
                    help="Add weather at t+h as features (simulates a perfect weather forecast)")
+    p.add_argument("--require-weather", action="store_true",
+                   help="Drop rows whose weather features are missing (e.g. the latest days not yet in ERA5) "
+                        "from training and evaluation")
+    p.add_argument("--drop-features", nargs="*", default=[],
+                   help="Feature columns to remove (ablation), e.g. month_sin month_cos is_ramadan")
     p.add_argument("--skip-uncertainty", action="store_true", help="Skip quantile / conformal intervals")
     p.add_argument("--loco", action="store_true", help="Run leave-one-city-out evaluation")
     p.add_argument("--seed", type=int, default=42)
@@ -233,6 +240,14 @@ def make_horizon_dataset(data: pd.DataFrame, feats: list[str], future_cols: list
     before = len(ds)
     ds = ds.dropna(subset=["y_target", lag0]).reset_index(drop=True)
     print(f"[h={h}h] rows kept: {len(ds):,} / {before:,} (dropped only rows without target or current value)")
+    if getattr(args, "require_weather", False):
+        weather_like = set(WEATHER_FEATURES) | {"wind_dir_sin", "wind_dir_cos"}
+        wcols = [c for c in f if c in weather_like or (c.endswith("_fut") and c[:-4] in weather_like)]
+        if wcols:
+            n_before = len(ds)
+            ds = ds.dropna(subset=wcols).reset_index(drop=True)
+            print(f"[h={h}h] --require-weather: dropped {n_before - len(ds):,} rows with missing weather "
+                  f"features, {len(ds):,} rows left")
     return ds, f
 
 
@@ -495,6 +510,12 @@ def main() -> None:
 
     data = prepare_hourly(raw, args, numeric_cols)
     data, feats, loc_cols, future_cols = build_base_features(data, args, extras)
+    if args.drop_features:
+        unknown = sorted(set(args.drop_features) - set(feats))
+        if unknown:
+            raise ValueError(f"--drop-features: unknown feature(s): {', '.join(unknown)}")
+        feats = [c for c in feats if c not in set(args.drop_features)]
+        print(f"Features removed (--drop-features): {args.drop_features}")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     lag0 = f"{args.target}_lag_0h"

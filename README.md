@@ -38,9 +38,23 @@ autre dossier :
 python Scripts\download_city_pollution_weather.py
 ```
 
-Le script de téléchargement utilise l'API de qualité de l'air, dont la
-fenêtre historique est limitée aux 92 derniers jours, puis écrit les données
-dans `Data/morocco_city_pollution_weather_hourly.csv`.
+Par défaut, le script télécharge les 92 derniers jours (limite du paramètre
+`past_days` de l'API de qualité de l'air) et **fusionne** les nouvelles lignes
+avec le CSV existant `Data/morocco_city_pollution_weather_hourly.csv` : les
+anciennes données ne sont jamais perdues. Les doublons sont supprimés sur
+`(city, datetime_local)` et une valeur météo déjà renseignée n'est pas écrasée
+par une valeur vide (ERA5 a quelques jours de retard).
+
+Pour construire un historique plus long, indiquez une date de départ
+(les données CAMS Global sont indiquées disponibles depuis août 2022) :
+
+```powershell
+python Scripts\download_city_pollution_weather.py --start-date 2023-01-01
+```
+
+Le script télécharge alors par tranches (`--chunk-days`, 90 par défaut) avec une
+courte pause entre les requêtes (`--pause`) et réessaie en cas d'erreur 429 ou
+5xx. Plus l'historique est long, plus l'entraînement est lent.
 
 Pour entraîner les modèles temporels v2 :
 

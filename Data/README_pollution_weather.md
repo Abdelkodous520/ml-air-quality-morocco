@@ -8,9 +8,13 @@ but the pollutant columns are model estimates, not measurements from local
 monitoring stations. Validate against station observations before making
 real-world claims.
 
-The downloader requests the most recent 92 days because the air-quality API's
-historical window is limited to 92 days. Weather archive data can lag by several
-days; weather fields for hours not yet available from ERA5 are blank. The CSV
+By default the downloader requests the most recent 92 days (the maximum of the
+air-quality API's `past_days` parameter) and merges them into the existing CSV,
+so history accumulates across runs; duplicates are removed on
+`(city, datetime_local)` and a filled weather value is never overwritten by a
+blank one. For a longer history, use `--start-date YYYY-MM-DD` (explicit
+`start_date`/`end_date` ranges; CAMS Global is listed from August 2022 in
+Open-Meteo's documentation). Weather archive data can lag by several days; weather fields for hours not yet available from ERA5 are blank. The CSV
 includes pollutant concentrations in µg/m³, standard weather variables, city
 coordinates, and basic calendar features. Missing values should be handled in
 the modeling pipeline.
@@ -19,6 +23,12 @@ To refresh the CSV, run from this folder or any directory:
 
 ```powershell
 python ..\Scripts\download_city_pollution_weather.py
+```
+
+For a longer history, for example:
+
+```powershell
+python ..\Scripts\download_city_pollution_weather.py --start-date 2023-01-01
 ```
 
 Sources and documentation:
