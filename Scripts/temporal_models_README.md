@@ -134,9 +134,32 @@ Les fichiers CSV générés sont exclus du dépôt par `.gitignore`.
 
 ## Données et mesures de station
 
-L'API de qualité de l'air utilisée par le téléchargeur ne renvoie que les
-`92` derniers jours. Le fichier par défaut est donc une fenêtre récente et
-combine la qualité de l'air modélisée CAMS avec la météo ERA5. Pour évaluer des
-mesures de station, fournir un CSV horaire contenant au minimum la colonne de
-groupe, la colonne temporelle et la cible, puis adapter `--group`,
-`--datetime` et `--target` si nécessaire.
+Sans `--start-date`, le téléchargeur récupère une fenêtre récente de 92 jours.
+Pour télécharger un historique plus long, utilisez `--start-date` comme décrit
+dans le README principal. Les données combinent la qualité de l'air modélisée
+CAMS avec la météo ERA5. Pour évaluer des mesures de station, fournir un CSV
+horaire contenant au minimum la colonne de groupe, la colonne temporelle et la
+cible, puis adapter `--group`, `--datetime` et `--target` si nécessaire.
+
+## Expérience LSTM
+
+Un comparatif expérimental indépendant est disponible dans
+`Scripts/compare_lstm.py`. Il utilise une fenêtre des 168 heures précédentes
+(PM2.5 et météo) et évalue les horizons +1 h, +6 h et +24 h avec les mêmes
+plis temporels walk-forward que le script principal. Les fenêtres d'entraînement
+se chevauchent presque entièrement; par défaut, le script n'entraîne donc que
+sur une origine sur six. Toutes les origines de test sont évaluées.
+
+PyTorch est une dépendance optionnelle pour cette expérience :
+
+```powershell
+pip install torch
+python Scripts\compare_lstm.py --input Data\morocco_city_pollution_weather_hourly.csv
+```
+
+Le résultat est écrit dans `Data/temporal_lstm_comparison.csv`. L'expérience
+initiale sur l'historique complet est enregistrée dans ce fichier avec une
+fenêtre de 168 h, 5 époques et l'accélération CUDA disponible. Comparez le LSTM
+aux modèles du script principal seulement après les avoir évalués sur la même
+période de test; le fichier `temporal_v2_comparison.csv` actuellement présent
+correspond à une période plus courte.

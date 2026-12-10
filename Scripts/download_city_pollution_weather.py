@@ -244,7 +244,7 @@ def main() -> None:
 
     print(f"Rows kept: {kept:,}; added: {added:,}; updated: {updated:,}")
     print(f"Saved {len(rows):,} rows to {OUTPUT}")
-    print(f"Pollution window: {aq_start} through {aq_end} (local hourly timestamps)")
+    print(f"Pollution window: {aq_start} through {aq_end} (hourly timestamps are UTC; the column is named datetime_local)")
     print(f"Weather window: {weather_start} through {weather_end}; recent hours may be blank")
 
 
