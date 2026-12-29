@@ -2,6 +2,8 @@
 Data/*.csv
 Data/*.parquet
 Data/*.json
+Data/final_models/
+Data/temporal_*/
 
 # Environnements et fichiers locaux
 .venv/
