@@ -1,0 +1,50 @@
+/* Aucune couleur ici : les variables viennent de utils/theme.py. */
+[data-testid="stDecoration"], footer { display: none; }
+.block-container { max-width: 1320px; padding: 3.5rem 2rem 3rem; }
+[data-testid="stMetricValue"], .kpi-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+[data-testid="stSidebar"] { border-right: 1px solid var(--border); }
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] { gap: .15rem; width: 100%; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label { width: 100%; margin: 0; padding: .4rem .6rem; border-radius: 6px; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: var(--border); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p { color: var(--accent-hover); font-weight: 600; }
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--text); }
+.brand span { display: block; font-weight: 400; font-size: .8rem; color: var(--text-2); }
+.group { font-weight: 600; font-size: .85rem; color: var(--text); border-top: 1px solid var(--border);
+  padding-top: .9rem; margin-top: .4rem; }
+.mode { font-size: .78rem; color: var(--text-2); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: .5rem .65rem; }
+.mode b { display: block; color: var(--accent); }
+.page-head h1 { font-size: 1.65rem; letter-spacing: -.02em; padding: 0 0 .5rem; color: var(--text); }
+.page-head p { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0;
+  color: var(--text-2); font-size: .85rem; }
+.badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .12rem .5rem;
+  border-radius: 999px; background: var(--sidebar); color: var(--text-2); }
+.badge-accent { background: var(--accent-soft); color: var(--accent-hover); }
+.badge-good { background: var(--good-bg); color: var(--good-text); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+.badge-bad { background: var(--bad-bg); color: var(--bad-text); }
+.kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.kpi { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  gap: .35rem; min-height: 7.5rem; padding: .9rem 1rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; }
+.kpi-label { font-size: .8rem; color: var(--text-3); }
+.kpi-value { font-size: 1.65rem; font-weight: 600; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+[class*="st-key-card_"] { background: var(--surface); border-radius: 10px; }
+.empty { display: flex; flex-direction: column; gap: .25rem; text-align: center; padding: 2rem 1rem;
+  border: 1px dashed var(--border); border-radius: 10px; background: var(--surface); color: var(--text-2); }
+.empty strong { color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stDownloadButton button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+@media (max-width: 1024px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-testid="stMain"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  [data-testid="stMain"] [data-testid="stColumn"] { min-width: 100%; }
+}
+@media (max-width: 640px) {
+  .block-container { padding: 3.5rem .8rem 2rem; }
+  .page-head h1 { font-size: 1.35rem; }
+  .kpi { min-height: 6.5rem; padding: .7rem; }
+  .kpi-value { font-size: 1.2rem; }
+}
