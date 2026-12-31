@@ -4,10 +4,19 @@ import streamlit as st
 
 from components import ui
 from utils import data_loader as dl, theme
+from views import method
 
 
 def render() -> None:
-    ui.title("Models", "Scores globaux sur la période de test (4 villes).")
+    ui.title("Models", "Comparer les modèles et comprendre leur apprentissage.")
+    results, how = st.tabs(["Résultats", "Comment le modèle apprend"])
+    with results:
+        comparison()
+    with how:
+        method.render()
+
+
+def comparison() -> None:
     h = ui.horizon_picker("models_h")
     c = ui.scores(h)
     best = c.iloc[0]
@@ -26,7 +35,7 @@ def render() -> None:
         "R²": st.column_config.NumberColumn(format="%.3f", help="Part de variation expliquée. Proche de 1 = mieux.")})
     fig = px.bar(c.assign(name=c.model.map(theme.NAMES)), x="name", y="RMSE", text_auto=".2f",
                  labels={"name": "", "RMSE": "RMSE (µg/m³)"})
-    fig.update_traces(marker_color=[theme.BLUE if m == best.model else "#CBD5E1" for m in c.model])
+    fig.update_traces(marker_color=[theme.BLUE if m == best.model else "#3E645D" for m in c.model])
     fig.update_layout(height=300)
     ui.chart(fig, "Comparaison de l’erreur (plus bas = mieux)", "rmse")
 

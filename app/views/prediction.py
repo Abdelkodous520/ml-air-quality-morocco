@@ -4,6 +4,7 @@ import streamlit as st
 
 from components import ui
 from utils import data_loader as dl, theme
+from views import live
 
 
 def hero(label: str, value: float, detail: str) -> None:
@@ -18,19 +19,10 @@ def render() -> None:
     city = a.selectbox("Ville", sorted(preds.city.unique()))
     with b:
         h = ui.horizon_picker("pred_h")
-    live = dl.load_forecasts()
-    if live is not None:
-        row = live[(live.city == city) & (live.horizon_h == h)]
-        if not row.empty:
-            r = row.iloc[-1]
-            hero(f"Prévision générée · {r.model}", r.predicted_pm2_5_ug_m3,
-                 f"Pour le {r.forecast_time:%d/%m/%Y à %H:%M} UTC, à partir des données du "
-                 f"{r.input_time:%d/%m à %H:%M} UTC.")
-            st.caption("Fichier Data/air_quality_forecasts.csv. Vérifiez la date avant de l’utiliser.")
-            st.subheader("Vérification sur le test historique")
-    if live is None:
-        st.info("**Rejeu historique** : prédictions réelles des modèles sur la période de test, "
-                "pas une prévision pour aujourd’hui.", icon=":material/history:")
+    live.render(city)
+    st.subheader("Vérification sur le test historique")
+    st.info("**Rejeu historique** : prédictions réelles des modèles sur la période de test, "
+            "pas une prévision pour aujourd’hui.", icon=":material/history:")
 
     d = preds[(preds.city == city) & (preds.horizon_h == h)].sort_values("target_time")
     best = ui.scores(h).iloc[0].model

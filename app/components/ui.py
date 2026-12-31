@@ -6,8 +6,7 @@ from utils import data_loader as dl, theme
 
 
 def title(text: str, subtitle: str) -> None:
-    st.title(text)
-    st.caption(subtitle)
+    st.markdown(f'<div class="banner"><h1>{text}</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
 
 
 def chart(fig, heading: str, key: str, note: str = "") -> None:
@@ -16,7 +15,8 @@ def chart(fig, heading: str, key: str, note: str = "") -> None:
         if note:
             st.caption(note)
         st.plotly_chart(fig, width="stretch", theme=None, key=f"plot_{key}",
-                        config={"displayModeBar": False})
+                        config={"displaylogo": False, "scrollZoom": False,
+                                "modeBarButtonsToRemove": ["select2d", "lasso2d"]})
 
 
 def lines(wide, height: int = 320):
@@ -26,6 +26,8 @@ def lines(wide, height: int = 320):
         fig.add_scatter(x=wide.index, y=wide[name], name=theme.NAMES.get(name, name), mode="lines",
                         line=dict(color=theme.SERIES.get(name, theme.BLUE), width=1.8),
                         hovertemplate="%{y:.1f} µg/m³")
+    if len(wide.columns) == 1:  # courbe unique : aire légère
+        fig.update_traces(fill="tozeroy", fillcolor="rgba(37,99,235,.10)")
     fig.update_layout(height=height, showlegend=len(wide.columns) > 1)
     fig.update_yaxes(title="PM2.5 (µg/m³)")
     return fig

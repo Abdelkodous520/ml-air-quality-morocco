@@ -2,10 +2,16 @@
 import plotly.graph_objects as go
 import plotly.io as pio
 
-BLUE, GREEN, ORANGE, RED = "#1E40AF", "#15803D", "#C2410C", "#B91C1C"
-TEXT, MUTED, BORDER = "#0F172A", "#64748B", "#E2E8F0"
-SERIES = {"Observé": TEXT, "XGBoost": BLUE, "LinearRegression": "#0891B2",
-          "RandomForest": "#7C3AED", "Persistence": "#94A3B8", "LSTM": "#BE185D"}
+BLUE, GREEN, ORANGE, RED = "#2DD4A7", "#2DD4A7", "#E9B949", "#F87171"
+TEXT, MUTED, BORDER = "#EAF4F0", "#9DB8B1", "#24453F"
+SERIES = {
+    "Observé": "#FFFFFF",           # blanc
+    "XGBoost": "#3B82F6",           # bleu
+    "RandomForest": "#F97316",      # orange
+    "LinearRegression": "#22C55E",  # vert
+    "Persistence": "#EF4444",       # rouge
+    "LSTM": "#D946EF",              # magenta
+}
 NAMES = {"XGBoost": "XGBoost", "LinearRegression": "Régression linéaire",
          "RandomForest": "Random Forest", "Persistence": "Persistance", "LSTM": "LSTM"}
 TYPES = {"XGBoost": "Gradient boosting", "LinearRegression": "Modèle linéaire",

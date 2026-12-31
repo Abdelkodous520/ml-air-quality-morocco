@@ -3,3 +3,5 @@ numpy
 scikit-learn
 xgboost
 joblib
+streamlit>=1.50
+plotly>=5.24
