@@ -18,6 +18,8 @@ REQUIRED = {
     "comparison": ["horizon_h", "fold", "model", *SCORES, "f1_exceed"],
     "by_group": ["horizon_h", "city", "model", *SCORES],
     "loco": ["horizon_h", "held_out", "variant", "model", *SCORES],
+    "forecasts": ["city", "input_time", "forecast_time", "horizon_h", "model",
+                  "predicted_pm2_5_ug_m3"],
     "lstm": ["horizon_h", "model", *SCORES],
 }
 
@@ -61,6 +63,15 @@ def load(mode: str, name: str) -> pd.DataFrame:
 def load_lstm() -> pd.DataFrame | None:
     path = DATA / "temporal_lstm_comparison.csv"
     return _load_path(path, "lstm") if path.is_file() else None
+
+
+def load_forecasts() -> pd.DataFrame | None:
+    """Prévisions écrites par Scripts/predict_air_quality.py, si le fichier existe."""
+    path = DATA / "air_quality_forecasts.csv"
+    if not path.is_file():
+        return None
+    df = _load_path(path, "forecasts")
+    return df.assign(input_time=pd.to_datetime(df.input_time), forecast_time=pd.to_datetime(df.forecast_time))
 
 
 def modes_identical(name: str) -> bool:

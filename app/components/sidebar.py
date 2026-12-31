@@ -12,7 +12,7 @@ def render(pages: list[str]) -> Filters:
 
         st.markdown('<div class="group">Évaluation</div>', unsafe_allow_html=True)
         mode = st.segmented_control("Mode d'évaluation", list(dl.FOLDERS), default="Standard",
-                                    required=True, width="stretch", key="mode")
+                                    key="mode") or "Standard"  # clic sur le choix actif = aucune valeur
         help_text = ("Walk-forward, villes connues à l'entraînement." if mode == "Standard"
                      else "Jeu du dossier LOCO ; la ville exclue est détaillée dans « LOCO & groupes ».")
         st.markdown(f'<div class="mode"><b>Mode actif : {mode}</b>{help_text}</div>',

@@ -1,42 +1,36 @@
+import plotly.express as px
 import streamlit as st
 
-from components import states
-from utils import data_loader as dl
-from utils.context import Context
-
-PAGE_SIZE = 100
+from components import ui
+from utils import data_loader as dl, theme
 
 
-def render(ctx: Context) -> None:
-    f = ctx.filters
-    kind = st.selectbox("Jeu de données", ["Prédictions", "Comparaison", "Par groupe", "LOCO"])
-    if kind == "Prédictions":
-        data = ctx.selection[["city", "datetime_local", "target_time", "horizon_h", "fold",
-                              "y_true", "threshold", *f.models]]
-    elif kind == "Comparaison":
-        data = ctx.comparison
-    elif kind == "Par groupe":
-        data = ctx.by_group if f.city == "Toutes" else ctx.by_group[ctx.by_group.city == f.city]
-    else:
-        try:
-            data = dl.load("LOCO", "loco")
-        except dl.DataError as exc:
-            return states.data_error(exc)
-        data = data[data.horizon_h == f.horizon]
-        if f.city != "Toutes":
-            data = data[data.held_out == f.city]
-    if data.empty:
-        return states.empty()
-    query = st.text_input("Rechercher dans le tableau", placeholder="Ville, modèle, date…")
-    if query:
-        hit = data.astype(str).apply(lambda c: c.str.contains(query, case=False, regex=False))
-        data = data[hit.any(axis=1)]
-    if data.empty:
-        return states.empty("Modifiez ou effacez le texte recherché.", "Aucune ligne ne correspond")
-    pages = (len(data) - 1) // PAGE_SIZE + 1
-    n = st.number_input(f"Page (sur {pages})", 1, pages, 1)
-    total = f"{len(data):,}".replace(",", "\u202f")
-    st.caption(f"{total} lignes, {PAGE_SIZE} par page. Cliquez un en-tête pour trier la page affichée.")
-    states.table(data.iloc[(n - 1) * PAGE_SIZE:n * PAGE_SIZE])
-    st.download_button("Exporter les données filtrées (CSV)", data.to_csv(index=False).encode("utf-8-sig"),
-                       f"{kind.replace(' ', '_')}_{f.mode}_h{f.horizon}.csv", "text/csv", type="primary")
+def render() -> None:
+    ui.title("Explorer", "Comparez observations et prédictions.")
+    preds = dl.load("Standard", "predictions")
+    a, b, c = st.columns([2, 2, 2])
+    city = a.selectbox("Ville", sorted(preds.city.unique()))
+    lo, hi = preds.target_time.min().date(), preds.target_time.max().date()
+    dates = b.date_input("Période", (lo, hi), lo, hi)
+    with c:
+        h = ui.horizon_picker("exp_h")
+    if len(dates) != 2:
+        return st.info("Choisissez la date de fin.")
+    sel = preds[(preds.horizon_h == h) & preds.target_time.dt.date.between(*dates)]
+    d = sel[sel.city == city].drop_duplicates("target_time").sort_values("target_time")
+    if d.empty:
+        return st.warning("Aucune donnée pour ces filtres.")
+    best = ui.scores(h).iloc[0].model
+    models = [m for m in dl.MODELS if m in d]
+    model = st.selectbox("Modèle comparé", models, index=models.index(best),
+                         format_func=lambda m: theme.NAMES[m], key=f"exp_model_{h}")
+    s = d.set_index("target_time")[["y_true", model]].asfreq("h").rename(columns={"y_true": "Observé"})
+    ui.chart(ui.lines(s), f"{city} : observé et prédit", "series",
+             "« Observé » désigne la valeur modélisée Open-Meteo / CAMS.")
+    air = sel.groupby("city", as_index=False).y_true.mean().sort_values("y_true")
+    fig = px.bar(air, x="y_true", y="city", orientation="h", text_auto=".1f",
+                 labels={"y_true": "PM2.5 moyen (µg/m³)", "city": ""})
+    fig.update_layout(height=250, hovermode="closest")
+    ui.chart(fig, "Comparaison entre les villes", "cities", "Sur la période choisie.")
+    st.download_button("Exporter la sélection (CSV)", d.to_csv(index=False).encode("utf-8-sig"),
+                       f"{city}_h{h}.csv", "text/csv", icon=":material/download:")
