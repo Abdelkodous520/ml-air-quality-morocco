@@ -4,6 +4,7 @@ import streamlit as st
 
 from components import ui
 from utils import data_loader as dl, theme
+from views import live
 
 
 def card(label: str, value: str, extra: str, cls: str = "") -> str:
@@ -31,6 +32,8 @@ def render() -> None:
         dates = st.date_input("Période du graphique", (max(lo, hi.replace(day=1)), hi), lo, hi, key="o_dates")
 
     ui.title("Qualité de l’air au Maroc — Prévisions PM2.5", "Tableau de bord · Vue d’ensemble")
+    live.render(city)
+    st.subheader("Évaluation sur le test historique")
     st.markdown(f'<span class="tag gold">Évaluation Walk-Forward</span><span class="tag">Horizon +{h} h</span>'
                 '<span class="tag">PM2.5 (µg/m³)</span>', unsafe_allow_html=True)
 
